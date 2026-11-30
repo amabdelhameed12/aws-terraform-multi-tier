@@ -44,7 +44,7 @@ terraform apply
 
 Wait a few minutes for user_data to finish (maven build), then open the `alb_dns_name` output in the browser.
 
-**Don't forget:** `terraform destroy` when you finish, Amazon MQ and RDS are not free.
+Run `terraform destroy` when done, Amazon MQ and RDS cost money.
 
 ## Result
 
