@@ -23,8 +23,10 @@ resource "aws_instance" "vprofile_web" {
   user_data = templatefile("user_data.sh", {
     db_endpoint  = aws_db_instance.vprofile_rds.address
     mc_endpoint  = aws_elasticache_cluster.vprofile_memcached.cluster_address
-    rmq_endpoint = aws_mq_broker.vprofile_mq.instances[0].endpoints[0]
+    # endpoint looks like amqps://b-xxxx.mq.region.amazonaws.com:5671, keep the host only
+    rmq_endpoint = split(":", trimprefix(aws_mq_broker.vprofile_mq.instances[0].endpoints[0], "amqps://"))[0]
     db_password  = var.db_password
+    mq_password  = var.mq_password
   })
 
   tags = {

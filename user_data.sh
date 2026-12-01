@@ -7,13 +7,6 @@ dnf install epel-release -y
 dnf install java-11-openjdk java-11-openjdk-devel -y
 dnf install git maven wget mariadb105 -y
 
-# the app config uses these hostnames, point them to the aws endpoints
-cat <<EOF >> /etc/hosts
-${db_endpoint}   db01.vprofile.in
-${mc_endpoint}   mc01.vprofile.in
-${rmq_endpoint}  rmq01.vprofile.in
-EOF
-
 # tomcat 9
 cd /tmp/
 wget https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.75/bin/apache-tomcat-9.0.75.tar.gz
@@ -53,8 +46,19 @@ git clone -b main https://github.com/hkhcoder/vprofile-project.git
 # load the schema into rds
 mariadb -h ${db_endpoint} -u admin -p${db_password} accounts < /tmp/vprofile-project/src/main/resources/db_backup.sql
 
-# build and deploy as ROOT
+# point the app config to the aws endpoints instead of the vagrant hostnames
 cd /tmp/vprofile-project
+PROPS=src/main/resources/application.properties
+sed -i "s|^jdbc.url=.*|jdbc.url=jdbc:mysql://${db_endpoint}:3306/accounts?useUnicode=true\&characterEncoding=UTF-8\&zeroDateTimeBehavior=convertToNull|" $PROPS
+sed -i "s|^jdbc.username=.*|jdbc.username=admin|" $PROPS
+sed -i "s|^jdbc.password=.*|jdbc.password=${db_password}|" $PROPS
+sed -i "s|^memcached.active.host=.*|memcached.active.host=${mc_endpoint}|" $PROPS
+sed -i "s|^rabbitmq.address=.*|rabbitmq.address=${rmq_endpoint}|" $PROPS
+sed -i "s|^rabbitmq.port=.*|rabbitmq.port=5671|" $PROPS
+sed -i "s|^rabbitmq.username=.*|rabbitmq.username=admin|" $PROPS
+sed -i "s|^rabbitmq.password=.*|rabbitmq.password=${mq_password}|" $PROPS
+
+# build and deploy as ROOT
 mvn install
 
 systemctl stop tomcat
